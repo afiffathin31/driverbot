@@ -5,3 +5,6 @@ dist-ssr
 *.local
 .DS_Store
 Thumbs.db
+docs/tender-pack/*.mp4
+docs/tender-pack/*.webm
+docs/tender-pack/_tmp/

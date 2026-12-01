@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Technical Proposal — Chatbot Service to Driver (Driver Ops Nationwide)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-page: #E2E8F0;
+        --bg-surface: #FFFFFF;
+        --bg-subtle: #F8FAFC;
+        --bg-tint: #F0FDFA;
+        --text-primary: #0F172A;
+        --text-secondary: #475569;
+        --text-muted: #64748B;
+        --accent: #0F766E;
+        --accent-dark: #115E59;
+        --accent-soft: #CCFBF1;
+        --border: #E2E8F0;
+        --amber-bg: #FFFBEB;
+        --amber-border: #FDE68A;
+        --amber-text: #92400E;
+        --rose-bg: #FFF1F2;
+        --rose-text: #BE123C;
+        --blue-bg: #EFF6FF;
+        --blue-text: #1D4ED8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        color: var(--text-primary);
+        background: var(--bg-page);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mono {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+      }
+
+      .presenter-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #0F172A;
+        color: #F8FAFC;
+        padding: 10px 24px;
+        border-bottom: 1px solid #1E293B;
+      }
+
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .toolbar-label {
+        font-size: 12px;
+        color: #94A3B8;
+      }
+
+      .toolbar-input {
+        border: 1px solid #334155;
+        background: #1E293B;
+        color: #F8FAFC;
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-family: inherit;
+        width: 210px;
+      }
+
+      .btn {
+        border: 1px solid #334155;
+        background: #1E293B;
+        color: #F8FAFC;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .btn:hover {
+        background: #334155;
+      }
+
+      .btn-accent {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #FFFFFF;
+      }
+
+      .btn-accent:hover {
+        background: var(--accent-dark);
+      }
+
+      .deck-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        padding: 28px 16px 48px;
+      }
+
+      body.present-mode .deck-wrap {
+        padding: 20px 16px;
+      }
+
+      body.present-mode .slide {
+        display: none;
+      }
+
+      body.present-mode .slide.is-active {
+        display: flex;
+      }
+
+      .slide {
+        width: 1280px;
+        height: 720px;
+        background: var(--bg-surface);
+        border-radius: 10px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 44px 56px 34px;
+        overflow: hidden;
+        position: relative;
+        scroll-margin-top: 64px;
+      }
+
+      .slide-cover {
+        background: linear-gradient(135deg, #0F172A 0%, #134E4A 100%);
+        color: #FFFFFF;
+        padding: 56px 64px 40px;
+      }
+
+      .slide-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .slide-kicker {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+
+      .slide-title {
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.2;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+
+      .slide-subtitle {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin: 6px 0 0;
+      }
+
+      .pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--bg-tint);
+        color: var(--accent);
+        border: 1px solid #99F6E4;
+        white-space: nowrap;
+      }
+
+      .slide-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 20px 0 12px;
+        min-height: 0;
+      }
+
+      .slide-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+
+      .slide-cover .slide-footer {
+        border-top-color: rgba(255, 255, 255, 0.18);
+        color: #CBD5E1;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 18px 20px;
+      }
+
+      .card-white {
+        background: #FFFFFF;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 18px 20px;
+      }
+
+      .card-accent {
+        background: var(--bg-tint);
+        border: 1px solid #99F6E4;
+        border-radius: 10px;
+        padding: 18px 20px;
+      }
+
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .card p,
+      .card-white p,
+      .card-accent p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--text-secondary);
+      }
+
+      .list-clean {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--text-secondary);
+      }
+
+      .list-clean li + li {
+        margin-top: 5px;
+      }
+
+      .metric-num {
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--accent);
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+
+      table.clean-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+
+      table.clean-table th {
+        text-align: left;
+        background: #F1F5F9;
+        color: #334155;
+        font-weight: 700;
+        padding: 9px 12px;
+        border-bottom: 2px solid #CBD5E1;
+      }
+
+      table.clean-table td {
+        padding: 9px 12px;
+        border-bottom: 1px solid #E2E8F0;
+        color: #1E293B;
+        vertical-align: top;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .badge-teal {
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+      }
+
+      .badge-amber {
+        background: var(--amber-bg);
+        color: var(--amber-text);
+        border: 1px solid var(--amber-border);
+      }
+
+      .badge-rose {
+        background: var(--rose-bg);
+        color: var(--rose-text);
+      }
+
+      .badge-blue {
+        background: var(--blue-bg);
+        color: var(--blue-text);
+      }
+
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+
+      @media print {
+        html,
+        body {
+          background: #FFFFFF !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        .presenter-toolbar {
+          display: none !important;
+        }
+        .deck-wrap {
+          display: block !important;
+          padding: 0 !important;
+          gap: 0 !important;
+        }
+        .slide {
+          display: flex !important;
+          width: 1280px !important;
+          height: 720px !important;
+          margin: 0 !important;
+          border-radius: 0 !important;
+          box-shadow: none !important;
+          break-after: page;
+          page-break-after: always;
+        }
+        .slide:last-child {
+          break-after: auto;
+          page-break-after: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Toolbar Presentasi (Disembunyikan Saat Cetak / PDF) -->
+    <div class="presenter-toolbar">
+      <div class="toolbar-group">
+        <strong style="font-size: 13px;">Technical Proposal Deck (12 Slide)</strong>
+        <span class="toolbar-label">|</span>
+        <label class="toolbar-label" for="vendor-input">Nama Vendor:</label>
+        <input
+          id="vendor-input"
+          class="toolbar-input"
+          type="text"
+          value="PT Solusi Otomasi Nusantara"
+          placeholder="Isi nama perusahaan Anda..."
+        />
+      </div>
+      <div class="toolbar-group">
+        <button id="toggle-mode-btn" class="btn" type="button">Mode Presentasi</button>
+        <button id="prev-btn" class="btn" type="button">Sebelumnya</button>
+        <span id="slide-counter" class="mono" style="font-size: 12px; color: #CBD5E1;">1 / 12</span>
+        <button id="next-btn" class="btn" type="button">Berikutnya</button>
+        <button class="btn btn-accent" type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+
+    <div class="deck-wrap">
+      <!-- SLIDE 1: COVER -->
+      <section class="slide slide-cover is-active">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span
+            style="
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+              background: rgba(20, 184, 166, 0.16);
+              border: 1px solid rgba(94, 234, 212, 0.4);
+              color: #99F6E4;
+              padding: 6px 14px;
+              border-radius: 999px;
+              font-size: 12px;
+              font-weight: 700;
+            "
+          >
+            PROPOSAL TEKNIS &amp; ARSITEKTUR SISTEM • TENDER NASIONAL
+          </span>
+          <span class="mono" style="font-size: 12px; color: #94A3B8;">Desember 2026 • Cakupan Nationwide</span>
+        </div>
+
+        <div style="max-width: 960px;">
+          <h1 style="font-size: 46px; font-weight: 800; line-height: 1.12; margin: 0 0 18px; letter-spacing: -0.025em;">
+            Platform Chatbot Service to Driver<br />untuk Operasional Kurir Nationwide
+          </h1>
+          <p style="font-size: 18px; line-height: 1.6; color: #CBD5E1; margin: 0 0 28px; max-width: 820px;">
+            Solusi otomasi layanan driver berbasis WhatsApp Business API, alur percakapan dinamis, follow-up proaktif terjadwal, dan omnichannel inbox terpadu untuk 6 wilayah operasional Indonesia.
+          </p>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 16px; max-width: 1040px;">
+            <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 14px 18px;">
+              <div style="font-size: 11px; color: #94A3B8; font-weight: 600;">DISUSUN OLEH (MITRA / VENDOR)</div>
+              <div data-vendor-name style="font-size: 15px; font-weight: 700; color: #FFFFFF; margin-top: 4px;">
+                PT Solusi Otomasi Nusantara
+              </div>
+            </div>
+            <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 14px 18px;">
+              <div style="font-size: 11px; color: #94A3B8; font-weight: 600;">FOKUS SEKTOR OPERASIONAL</div>
+              <div style="font-size: 15px; font-weight: 700; color: #FFFFFF; margin-top: 4px;">
+                Driver Ops Logistik &amp; Ekspedisi
+              </div>
+            </div>
+            <div style="background: rgba(20, 184, 166, 0.18); border: 1px solid rgba(94, 234, 212, 0.4); border-radius: 10px; padding: 14px 18px;">
+              <div style="font-size: 11px; color: #99F6E4; font-weight: 600;">LINK LIVE PROTOTYPE INTERAKTIF</div>
+              <div class="mono" style="font-size: 12px; font-weight: 600; color: #FFFFFF; margin-top: 5px; word-break: break-all;">
+                https://afiffathin31.github.io/driverbot/
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Dokumen Penawaran Teknis • Slide 1 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: TANTANGAN OPERASIONAL -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Konteks Bisnis &amp; Operasional</div>
+            <h2 class="slide-title">Tantangan Dukungan Kurir Skala Nationwide</h2>
+            <p class="slide-subtitle">Mengapa dukungan manual melalui grup chat tidak lagi memadai untuk ribuan kurir di seluruh Indonesia.</p>
+          </div>
+          <span class="pill-tag">Analisis Kebutuhan</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <div class="card">
+              <h3>1. Friksi Tinggi di Lapangan (COD &amp; Gagal Kirim)</h3>
+              <p>Kurir membutuhkan panduan instan saat QRIS COD gagal, penerima menolak bayar, atau rumah kosong. Keterlambatan jawaban memicu antrean rute dan keterlambatan closing harian di hub.</p>
+            </div>
+            <div class="card">
+              <h3>2. Tidak Ada Follow-up Terstruktur</h3>
+              <p>Kasus tertunda seperti unggah foto bukti POD atau verifikasi setoran COD sering terlewat tanpa pengingat otomatis, menyebabkan menumpuknya tiket menggantung di akhir hari.</p>
+            </div>
+            <div class="card">
+              <h3>3. Eskalasi Darurat Armada Lambat</h3>
+              <p>Kendala kritis seperti kendaraan mogok, ban bocor, atau gangguan keamanan paket tenggelam di antara ratusan pesan tanya-jawab rutin sehingga lambat ditangani tim regional.</p>
+            </div>
+            <div class="card">
+              <h3>4. Minim Visibilitas Kinerja per Wilayah &amp; Hub</h3>
+              <p>Manajemen pusat kesulitan memantau waktu respons pertama (FRT), kepatuhan SLA per regional, serta kategori kendala terbanyak secara konsisten dari Sumatra hingga Indonesia Timur.</p>
+            </div>
+          </div>
+
+          <div class="card-accent" style="display: flex; align-items: center; justify-content: space-between; gap: 24px;">
+            <div>
+              <strong style="font-size: 14px; color: var(--accent-dark);">Target Dampak Solusi Kami:</strong>
+              <p style="margin-top: 3px;">Mengalihkan pertanyaan berulang ke otomasi cerdas, sekaligus membekali tim Ops dengan inbox terpusat untuk penanganan cepat kasus eskalasi.</p>
+            </div>
+            <div style="display: flex; gap: 28px; shrink: 0;">
+              <div>
+                <div class="metric-num">&gt;80%</div>
+                <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">Target Auto-Resolution</div>
+              </div>
+              <div>
+                <div class="metric-num">&lt;3 dtk</div>
+                <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">First Response Bot</div>
+              </div>
+              <div>
+                <div class="metric-num">24/7</div>
+                <div style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">Operasional Nasional</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 2 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: PEMETAAN 4 PILAR TENDER -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Kesesuaian Requirement RFP</div>
+            <h2 class="slide-title">Pemetaan Solusi terhadap 4 Pilar Tender</h2>
+            <p class="slide-subtitle">Seluruh cakupan yang diminta pada brief tender telah diwujudkan dalam satu arsitektur terpadu dan dapat diuji langsung.</p>
+          </div>
+          <span class="pill-tag">4 Pilar Terintegrasi</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="card-white" style="border-top: 4px solid var(--accent);">
+              <span class="badge badge-teal">Pilar 1</span>
+              <h3 style="margin-top: 10px;">Setup Platform &amp; Conversation Flow</h3>
+              <ul class="list-clean">
+                <li>Konfigurasi kanal WhatsApp Business &amp; status Agent Bot.</li>
+                <li>Visual Flow Builder terstruktur per skenario kurir.</li>
+                <li>Mendukung percabangan, kata kunci pemicu, dan variabel dinamis.</li>
+                <li>Uji alur instan langsung dari editor ke simulator.</li>
+              </ul>
+            </div>
+
+            <div class="card-white" style="border-top: 4px solid #0284C7;">
+              <span class="badge badge-blue">Pilar 2</span>
+              <h3 style="margin-top: 10px;">Automated Responses &amp; Follow-up</h3>
+              <ul class="list-clean">
+                <li>Templat balasan cepat berbasis intent &amp; <span class="mono">/shortcode</span>.</li>
+                <li>Penjadwal follow-up otomatis (5, 15, 30, 60 menit).</li>
+                <li>Deteksi respons driver untuk menutup siklus follow-up.</li>
+                <li>Auto-eskalasi SLA bila pengingat tidak dijawab.</li>
+              </ul>
+            </div>
+
+            <div class="card-white" style="border-top: 4px solid #D97706;">
+              <span class="badge badge-amber">Pilar 3</span>
+              <h3 style="margin-top: 10px;">Response Tracking &amp; Usage Reports</h3>
+              <ul class="list-clean">
+                <li>Inbox 3-panel ala Chatwoot dengan pelacakan status tiket.</li>
+                <li>Catatan Internal (Private Note) tersembunyi dari driver.</li>
+                <li>Agent Takeover &amp; pengembalian kontrol ke Bot.</li>
+                <li>Laporan periodik dengan ekspor CSV &amp; cetak PDF.</li>
+              </ul>
+            </div>
+
+            <div class="card-white" style="border-top: 4px solid #059669;">
+              <span class="badge badge-teal">Pilar 4</span>
+              <h3 style="margin-top: 10px;">Super Admin Dashboard</h3>
+              <ul class="list-clean">
+                <li>Pemantauan real-time di 6 wilayah operasional Indonesia.</li>
+                <li>KPI Auto-Resolution, FRT, CSAT Driver, dan SLA Hub.</li>
+                <li>Filter interaktif per region &amp; umpan eskalasi prioritas.</li>
+                <li>Pengaturan White-Label dan kesehatan integrasi bot.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="font-size: 13.5px;">Keunggulan Implementasi Kami:</strong>
+              <span style="font-size: 13px; color: var(--text-secondary);">Menggabungkan kemudahan otomasi percakapan dengan alur kerja dukungan berstandar <em>enterprise omnichannel inbox</em> (terinspirasi pola UX Chatwoot) sehingga tim Ops tidak perlu berpindah aplikasi.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 3 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: ARSITEKTUR SISTEM PRODUKSI (SVG DIAGRAM) -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Desain Teknis</div>
+            <h2 class="slide-title">Arsitektur Sistem Produksi (Skala Nationwide)</h2>
+            <p class="slide-subtitle">Dirancang modular untuk mendukung ribuan driver serentak di seluruh Indonesia dengan konektivitas API ke sistem internal klien.</p>
+          </div>
+          <span class="pill-tag">High Availability Architecture</span>
+        </div>
+
+        <div class="slide-body">
+          <svg viewBox="0 0 1160 365" width="1160" height="365" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+            </defs>
+
+            <!-- Column 1: Driver Channel -->
+            <rect x="26" y="45" width="200" height="120" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2" />
+            <rect x="26" y="45" width="200" height="32" rx="10" fill="#0F766E" />
+            <text x="126" y="66" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">1. KANAL KURIR</text>
+            <text x="126" y="102" text-anchor="middle" fill="#0F172A" font-size="13" font-weight="700" font-family="Plus Jakarta Sans">WhatsApp Driver</text>
+            <text x="126" y="124" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">6 Wilayah Indonesia</text>
+            <text x="126" y="144" text-anchor="middle" fill="#64748B" font-size="11" font-family="Plus Jakarta Sans">Pesan Teks, Foto POD, QR</text>
+
+            <rect x="26" y="200" width="200" height="120" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+            <text x="126" y="238" text-anchor="middle" fill="#0F172A" font-size="13" font-weight="700" font-family="Plus Jakarta Sans">Meta WhatsApp Cloud API</text>
+            <text x="126" y="260" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">BSP Resmi / Webhook HTTPS</text>
+            <text x="126" y="282" text-anchor="middle" fill="#64748B" font-size="11" font-family="Plus Jakarta Sans">Verifikasi HMAC &amp; Template</text>
+
+            <line x1="126" y1="165" x2="126" y2="196" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- Column 2: Gateway & Engine -->
+            <rect x="285" y="45" width="250" height="275" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="2" />
+            <rect x="285" y="45" width="250" height="32" rx="10" fill="#0F172A" />
+            <text x="410" y="66" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">2. ORCHESTRATION &amp; BOT ENGINE</text>
+
+            <rect x="305" y="94" width="210" height="58" rx="8" fill="#FFFFFF" stroke="#99F6E4" />
+            <text x="410" y="116" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">Webhook Queue Gateway</text>
+            <text x="410" y="136" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">Rate-Limit Guard &amp; Deduplikasi</text>
+
+            <rect x="305" y="168" width="210" height="62" rx="8" fill="#FFFFFF" stroke="#99F6E4" />
+            <text x="410" y="191" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">Conversation Flow &amp; NLP</text>
+            <text x="410" y="211" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">State Machine, Intent &amp; Variabel</text>
+
+            <rect x="305" y="246" width="210" height="58" rx="8" fill="#FFFBEB" stroke="#FDE68A" />
+            <text x="410" y="268" text-anchor="middle" fill="#92400E" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">Follow-up Scheduler</text>
+            <text x="410" y="288" text-anchor="middle" fill="#78350F" font-size="11" font-family="Plus Jakarta Sans">Job Timer &amp; Auto-Escalation SLA</text>
+
+            <line x1="226" y1="260" x2="281" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- Column 3: Omnichannel Ops & Data -->
+            <rect x="595" y="45" width="265" height="275" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+            <rect x="595" y="45" width="265" height="32" rx="10" fill="#1E293B" />
+            <text x="727" y="66" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">3. OPS CONSOLE &amp; DATA LAYER</text>
+
+            <rect x="615" y="94" width="225" height="66" rx="8" fill="#EFF6FF" stroke="#BFDBFE" />
+            <text x="727" y="117" text-anchor="middle" fill="#1E3A8A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">Omnichannel Ops Inbox</text>
+            <text x="727" y="137" text-anchor="middle" fill="#1D4ED8" font-size="11" font-family="Plus Jakarta Sans">Takeover, Private Notes, /Shortcode</text>
+
+            <rect x="615" y="176" width="225" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="727" y="198" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">Super Admin &amp; Usage Reports</text>
+            <text x="727" y="218" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">KPI Nasional, SLA Hub, Ekspor CSV</text>
+
+            <rect x="615" y="248" width="225" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="727" y="270" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">PostgreSQL + Redis Cache</text>
+            <text x="727" y="290" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">State Percakapan, Audit &amp; Metrik</text>
+
+            <line x1="535" y1="180" x2="591" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="535" y1="220" x2="591" y2="205" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- Column 4: Client Systems -->
+            <rect x="920" y="45" width="214" height="275" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+            <rect x="920" y="45" width="214" height="32" rx="10" fill="#475569" />
+            <text x="1027" y="66" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">4. SISTEM INTERNAL KLIEN</text>
+
+            <rect x="938" y="96" width="178" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="1027" y="120" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">TMS / Aplikasi Kurir</text>
+            <text x="1027" y="140" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">Cek Resi, Status POD, Hub</text>
+
+            <rect x="938" y="174" width="178" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="1027" y="198" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">Payment / COD Ledger</text>
+            <text x="1027" y="218" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">QRIS Dinamis &amp; Rekonsiliasi</text>
+
+            <rect x="938" y="252" width="178" height="54" rx="8" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="1027" y="274" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="700" font-family="Plus Jakarta Sans">HRIS / Payroll Kurir</text>
+            <text x="1027" y="294" text-anchor="middle" fill="#475569" font-size="11" font-family="Plus Jakarta Sans">Validasi Insentif Harian</text>
+
+            <line x1="860" y1="180" x2="916" y2="180" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+          </svg>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 4 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: PILAR 1 -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Pilar 1 — Setup Platform &amp; Conversation Flow</div>
+            <h2 class="slide-title">Konfigurasi Kanal &amp; Flow Builder Tanpa Coding</h2>
+            <p class="slide-subtitle">Tim operasional klien dapat mengubah teks balasan, kata kunci, cabang pilihan, hingga aksi tiket dalam hitungan detik.</p>
+          </div>
+          <span class="pill-tag">Platform &amp; Flow Builder</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card-white">
+              <h3>Setup Platform &amp; Agent Bot</h3>
+              <ul class="list-clean">
+                <li><strong>Kontrol Agent Bot Global:</strong> Aktifkan atau jeda bot secara instan saat kondisi darurat operasional.</li>
+                <li><strong>Jam Operasional &amp; Shift Regional:</strong> Dukungan 24/7 dengan pesan pembuka (<em>Welcome Greeting</em>) terpersonalisasi per hub.</li>
+                <li><strong>Auto-Assign Regional:</strong> Tiket eskalasi otomatis ditugaskan ke Regional Ops Lead sesuai wilayah asal kurir.</li>
+                <li><strong>Survei CSAT Otomatis:</strong> Mengukur kepuasan driver (skala 1–5) begitu tiket dinyatakan selesai.</li>
+                <li><strong>Webhook Endpoint:</strong> Siap tersambung ke WhatsApp Business Cloud API &amp; sistem TMS/WMS.</li>
+              </ul>
+            </div>
+
+            <div class="card-accent">
+              <h3>Structured Conversation Flow Builder</h3>
+              <ul class="list-clean">
+                <li><strong>Pohon Alur Terstruktur:</strong> Tampilan langkah demi langkah yang rapi, anti-berantakan saat diedit tim Ops.</li>
+                <li><strong>Variabel Dinamis Kontekstual:</strong> Sisipkan <span class="mono">{{driverName}}</span>, <span class="mono">{{hub}}</span>, <span class="mono">{{resi}}</span>, dan <span class="mono">{{vehicle}}</span> secara otomatis.</li>
+                <li><strong>Input Bebas &amp; Cabang Cepat:</strong> Tangkap nomor resi dari driver lalu arahkan ke cabang penyelesaian yang tepat.</li>
+                <li><strong>Aksi Terintegrasi di Setiap Langkah:</strong> Buat Tiket, Jadwalkan Follow-up, Eskalasi Agen, atau Tutup Tiket Otomatis.</li>
+                <li><strong>Tombol Uji Instan:</strong> Klik <em>"Uji Alur Ini"</em> untuk langsung menjalankan alur di Live Simulator Kurir.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 5 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: PILAR 2 -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Pilar 2 — Automated Responses &amp; Follow-up Terotomasi</div>
+            <h2 class="slide-title">Balasan Instan /Shortcode &amp; Penjadwal Follow-up</h2>
+            <p class="slide-subtitle">Memastikan tidak ada laporan kurir yang terbengkalai dengan kombinasi jawaban otomatis dan pengingat proaktif berbasis waktu.</p>
+          </div>
+          <span class="pill-tag">Automation Engine</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card-white">
+              <h3>Automated &amp; Canned Responses (/shortcode)</h3>
+              <p style="margin-bottom: 10px;">Satu perpustakaan templat dengan fungsi ganda untuk kecepatan layanan:</p>
+              <ul class="list-clean">
+                <li><strong>Untuk Chatbot:</strong> Otomatis membalas pertanyaan umum kurir berdasarkan kata kunci (mis. jam operasional hub, batas setor COD, reset PIN, scan barcode rusak).</li>
+                <li><strong>Untuk Ops Agent:</strong> Agen cukup mengetik <span class="mono">/</span> di kotak balas Inbox (mis. <span class="mono">/jamhub</span>, <span class="mono">/batas-cod</span>) untuk menyisipkan jawaban standar dalam 1 klik.</li>
+                <li><strong>Statistik Pemakaian:</strong> Memantau templat mana yang paling sering membantu kurir di lapangan.</li>
+              </ul>
+            </div>
+
+            <div class="card-white">
+              <h3>Mesin Follow-up Terjadwal &amp; Eskalasi SLA</h3>
+              <p style="margin-bottom: 10px;">Siklus otomatis penuh untuk menindaklanjuti komitmen kurir:</p>
+              <ul class="list-clean">
+                <li><strong>Pemicu Berbasis Skenario:</strong> Misalnya pengingat 15 menit setelah kendala QRIS COD atau 30 menit setelah instruksi foto POD rumah kosong.</li>
+                <li><strong>Deteksi Balasan Cerdas:</strong> Saat kurir membalas, status antrean follow-up otomatis berubah menjadi <em>Direspons Driver</em>.</li>
+                <li><strong>Pengaman Batas Waktu SLA:</strong> Jika melewati batas waktu tunggu tanpa respons, sistem otomatis mengeskalasi tiket ke Ops Agent dan memasang label <span class="mono">sla-risk</span>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 6 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: PILAR 3A -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Pilar 3a — Response Tracking (Pola UX Chatwoot)</div>
+            <h2 class="slide-title">Omnichannel Ops Inbox 3-Panel &amp; Agent Takeover</h2>
+            <p class="slide-subtitle">Kolaborasi mulus antara Bot Otomatis dan Ops Agent saat kasus memerlukan verifikasi manusia atau penanganan darurat.</p>
+          </div>
+          <span class="pill-tag">3-Pane Ops Inbox</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card">
+              <span class="badge badge-blue">Panel Kiri</span>
+              <h3 style="margin-top: 8px;">Antrean &amp; Filter Cepat</h3>
+              <ul class="list-clean">
+                <li>Filter berdasarkan status: <em>Eskalasi</em>, <em>Menunggu Follow-up</em>, <em>Bot Aktif</em>, atau <em>Selesai</em>.</li>
+                <li>Pencarian instan nomor tiket, nama kurir, hub asal, hingga nomor resi.</li>
+                <li>Tersinkronisasi otomatis dengan filter wilayah nasional.</li>
+              </ul>
+            </div>
+
+            <div class="card-accent">
+              <span class="badge badge-teal">Panel Tengah</span>
+              <h3 style="margin-top: 8px;">Ruang Chat &amp; Private Note</h3>
+              <ul class="list-clean">
+                <li><strong>Ambil Alih (Takeover):</strong> Bot otomatis berhenti membalas saat agen mengambil alih percakapan.</li>
+                <li><strong>Catatan Internal (Private Note):</strong> Tim Ops dapat berkoordinasi di dalam tiket tanpa terlihat di WhatsApp kurir.</li>
+                <li><strong>Kembalikan ke Bot:</strong> Alihkan kembali ke otomasi kapan saja.</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <span class="badge badge-amber">Panel Kanan</span>
+              <h3 style="margin-top: 8px;">Inspektor Kurir &amp; SLA</h3>
+              <ul class="list-clean">
+                <li>Profil lengkap kurir: ID, kendaraan, paket aktif, dan saldo COD berjalan.</li>
+                <li>Label percakapan (<span class="mono">cod-qris</span>, <span class="mono">darurat-armada</span>, <span class="mono">sla-risk</span>).</li>
+                <li>Data resi terekam otomatis, status SLA, dan pemicu follow-up terkait.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 7 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: PILAR 3B & 4 -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Pilar 3b &amp; 4 — Super Admin Dashboard &amp; Usage Reports</div>
+            <h2 class="slide-title">Kontrol Eksekutif Nationwide (6 Wilayah Indonesia)</h2>
+            <p class="slide-subtitle">Visibilitas menyeluruh dari tingkat nasional hingga performa masing-masing hub dengan pelaporan siap unduh.</p>
+          </div>
+          <span class="pill-tag">Nationwide Analytics</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2" style="margin-bottom: 16px;">
+            <div class="card-white">
+              <h3>Cakupan Operasional 6 Wilayah</h3>
+              <table class="clean-table" style="margin-top: 8px;">
+                <thead>
+                  <tr>
+                    <th>Wilayah Operasional</th>
+                    <th>Contoh Hub Utama</th>
+                    <th>Target SLA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Jabodetabek</strong></td><td>Cakung DC, Tangerang Bitung, Bekasi</td><td>96%</td></tr>
+                  <tr><td><strong>Jawa Barat &amp; Tengah</strong></td><td>Bandung Soetta, Semarang Genuk, Cirebon</td><td>94%</td></tr>
+                  <tr><td><strong>Jawa Timur &amp; Bali</strong></td><td>Surabaya Rungkut, Sidoarjo DC, Denpasar</td><td>95%</td></tr>
+                  <tr><td><strong>Sumatra</strong></td><td>Medan Tg. Morawa, Palembang, Pekanbaru</td><td>92%</td></tr>
+                  <tr><td><strong>Kalimantan</strong></td><td>Balikpapan Kariangau, Banjarmasin</td><td>91%</td></tr>
+                  <tr><td><strong>Sulawesi &amp; Ind. Timur</strong></td><td>Makassar KIMA, Manado Bitung</td><td>90%</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card-white">
+              <h3>Metrik &amp; Ekspor Laporan Penggunaan</h3>
+              <ul class="list-clean">
+                <li><strong>KPI Real-Time:</strong> Total percakapan, tingkat penyelesaian bot (<em>Auto-Resolution Rate</em>), rata-rata waktu respons pertama (FRT), dan skor CSAT driver.</li>
+                <li><strong>Analisis Tren &amp; Kategori:</strong> Grafik harian perbandingan selesai oleh bot vs eskalasi agen, serta proporsi kendala (COD, POD, Rute Hub, Insentif, SOS).</li>
+                <li><strong>Peringkat Performa Hub:</strong> Identifikasi hub paling aktif dan waktu respons per lokasi.</li>
+                <li><strong>Ekspor 1-Klik:</strong> Unduh data mentah dalam format <strong>CSV (kompatibel Excel)</strong> dan laporan siap cetak / <strong>PDF</strong> untuk rapat manajemen mingguan/bulanan.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 8 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: MATRIKS 5 USE CASE -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Kesiapan Operasional Lapangan</div>
+            <h2 class="slide-title">Matriks 5 Use Case Utama Driver Logistik</h2>
+            <p class="slide-subtitle">Seluruh skenario operasional di bawah sudah terkonfigurasi dan dapat diuji coba langsung pada aplikasi demo.</p>
+          </div>
+          <span class="pill-tag">Pre-Configured Scenarios</span>
+        </div>
+
+        <div class="slide-body">
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th style="width: 17%;">Skenario</th>
+                <th style="width: 23%;">Pemicu &amp; Input Driver</th>
+                <th style="width: 30%;">Penanganan Otomatis Bot</th>
+                <th style="width: 30%;">Follow-up &amp; Jalur Eskalasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Kendala Pembayaran COD</strong></td>
+                <td>Keyword <span class="mono">cod / qris</span> + input nomor resi</td>
+                <td>Pembuatan ulang link QRIS dinamis atau panduan foto penolakan RTS.</td>
+                <td>Follow-up otomatis <strong>15 menit</strong>; cabang selisih nominal langsung eskalasi ke Ops COD.</td>
+              </tr>
+              <tr>
+                <td><strong>2. Gagal Kirim / Bukti POD</strong></td>
+                <td>Keyword <span class="mono">gagal / rumah / pod</span> + input nomor resi</td>
+                <td>Panduan tag <span class="mono">HOLD-1D</span>, foto pagar, kirim pin lokasi penerima, atau reschedule besok.</td>
+                <td>Follow-up sinkronisasi foto POD <strong>30 menit</strong>; opsi alih ke Ops Dispatch.</td>
+              </tr>
+              <tr>
+                <td><strong>3. Rute &amp; Antrean Hub</strong></td>
+                <td>Keyword <span class="mono">rute / hub / antre</span></td>
+                <td>Informasi antrean gate bongkar muat real-time atau izin <em>cross-dock</em> Hub Satelit 5 km.</td>
+                <td>Diselesaikan 100% otomatis oleh bot tanpa beban ke agen CS.</td>
+              </tr>
+              <tr>
+                <td><strong>4. Insentif &amp; Bonus Kurir</strong></td>
+                <td>Keyword <span class="mono">insentif / bonus / cair</span></td>
+                <td>Menampilkan estimasi pencapaian harian atau mencatat laporan selisih pencairan.</td>
+                <td>Follow-up pembaruan verifikasi Payroll Ops dalam <strong>60 menit</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>5. Darurat Armada (SOS)</strong></td>
+                <td>Keyword <span class="mono">sos / mogok / ban</span></td>
+                <td>Identifikasi jenis darurat (mogok, medis, keamanan paket) &amp; aktivasi prioritas <span class="badge badge-rose">CRITICAL</span>.</td>
+                <td><strong>Eskalasi instan ke Ops Agent Regional</strong> + cek keselamatan otomatis dalam <strong>5 menit</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 9 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: KEAMANAN & SKALABILITAS -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Kesiapan Enterprise &amp; Kepatuhan Regulasi</div>
+            <h2 class="slide-title">Keamanan Data, UU PDP &amp; Skalabilitas Nasional</h2>
+            <p class="slide-subtitle">Arsitektur produksi disiapkan untuk menjaga kerahasiaan data kurir, pelanggan, dan transaksi COD.</p>
+          </div>
+          <span class="pill-tag">Enterprise Security</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card-white">
+              <h3>Keamanan &amp; Enkripsi</h3>
+              <ul class="list-clean">
+                <li><strong>In-Transit:</strong> TLS 1.3 penuh dan validasi tanda tangan HMAC-SHA256 pada setiap webhook masuk.</li>
+                <li><strong>At-Rest:</strong> Enkripsi AES-256 untuk database transkrip percakapan, nomor HP, dan log POD.</li>
+                <li><strong>Masking PII:</strong> Penyembunyian nomor telepon pelanggan penerima di log analitik.</li>
+              </ul>
+            </div>
+
+            <div class="card-white">
+              <h3>Tata Kelola Akses &amp; UU PDP</h3>
+              <ul class="list-clean">
+                <li><strong>RBAC Granular:</strong> Pemisahan hak akses <em>Super Admin Nasional</em>, <em>Regional Ops Lead</em>, dan <em>Ops Agent</em>.</li>
+                <li><strong>Audit Trail Lengkap:</strong> Pencatatan setiap aksi edit alur, pengambilalihan tiket, dan ekspor laporan.</li>
+                <li><strong>Retensi Data Terkelola:</strong> Kebijakan retensi sesuai ketentuan UU Pelindungan Data Pribadi (UU PDP).</li>
+              </ul>
+            </div>
+
+            <div class="card-accent">
+              <h3>Skalabilitas Nationwide</h3>
+              <ul class="list-clean">
+                <li><strong>Arsitektur Stateless &amp; Queue:</strong> Penskalaan horizontal otomatis saat puncak pengiriman (Harbolnas / Ramadan).</li>
+                <li><strong>WhatsApp Rate-Limit Control:</strong> Pengaturan antrean pesan follow-up agar sesuai kuota pengiriman Meta API.</li>
+                <li><strong>Isolasi Beban Regional:</strong> Performa dashboard tetap responsif meski data tersebar di seluruh hub Indonesia.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 10 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: ROADMAP & SLA -->
+      <section class="slide">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Rencana Eksekusi &amp; Dukungan Layanan</div>
+            <h2 class="slide-title">Roadmap Implementasi 6 Minggu &amp; Komitmen SLA</h2>
+            <p class="slide-subtitle">Implementasi bertahap yang meminimalkan risiko operasional sebelum peluncuran nasional penuh.</p>
+          </div>
+          <span class="pill-tag">Delivery &amp; SLA</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3" style="margin-bottom: 18px;">
+            <div class="card">
+              <span class="badge badge-teal">Minggu 1–2</span>
+              <h3 style="margin-top: 8px;">Setup &amp; Integrasi API</h3>
+              <p>Verifikasi akun WhatsApp Business API, konfigurasi 5+ alur percakapan awal, integrasi webhook ke TMS/COD klien, dan penyusunan RBAC.</p>
+            </div>
+            <div class="card">
+              <span class="badge badge-blue">Minggu 3–4</span>
+              <h3 style="margin-top: 8px;">Pilot 2 Hub &amp; UAT</h3>
+              <p>Uji coba langsung bersama kurir di 2 hub percontohan (mis. Jabodetabek &amp; Surabaya), kalibrasi aturan follow-up, pelatihan Ops Agent, dan UAT.</p>
+            </div>
+            <div class="card-accent">
+              <span class="badge badge-teal">Minggu 5–6</span>
+              <h3 style="margin-top: 8px;">Rollout Nationwide</h3>
+              <p>Aktivasi bertahap untuk seluruh 6 wilayah nasional, pemantauan hypercare 24/7, serta serah terima laporan performa bulan pertama.</p>
+            </div>
+          </div>
+
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Parameter Layanan (SLA)</th>
+                <th>Target Komitmen</th>
+                <th>Mekanisme Pemantauan &amp; Dukungan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ketersediaan Platform (Uptime)</strong></td>
+                <td><strong>99,9%</strong> (Bulanan)</td>
+                <td>Monitoring kesehatan server &amp; webhook otomatis 24/7 dengan failover aktif.</td>
+              </tr>
+              <tr>
+                <td><strong>Kecepatan Balasan Bot (FRT)</strong></td>
+                <td><strong>&lt; 3 Detik</strong></td>
+                <td>Dipantau langsung pada Super Admin Dashboard dan Usage Reports.</td>
+              </tr>
+              <tr>
+                <td><strong>Respons Insiden Kritis (Severity-1)</strong></td>
+                <td><strong>&le; 15 Menit</strong></td>
+                <td>Dukungan teknis L1/L2/L3 siaga penuh melalui kanal eskalasi khusus klien.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 11 dari 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: LIVE PROTOTYPE & KONTAK -->
+      <section class="slide slide-cover">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span
+            style="
+              background: rgba(20, 184, 166, 0.18);
+              border: 1px solid rgba(94, 234, 212, 0.4);
+              color: #99F6E4;
+              padding: 6px 14px;
+              border-radius: 999px;
+              font-size: 12px;
+              font-weight: 700;
+            "
+          >
+            SIAP UJI COBA &amp; LIVE DEMO INTERAKTIF
+          </span>
+          <span class="mono" style="font-size: 12px; color: #94A3B8;">Terima Kasih</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 36px; align-items: center;">
+          <div>
+            <h2 style="font-size: 36px; font-weight: 800; line-height: 1.18; margin: 0 0 14px;">
+              Uji Sendiri Seluruh Alur Secara Real-Time
+            </h2>
+            <p style="font-size: 15px; line-height: 1.6; color: #CBD5E1; margin: 0 0 22px;">
+              Tim evaluator dapat langsung membuka prototipe web interaktif untuk mencoba simulasi chat driver, mengubah alur percakapan, memicu follow-up otomatis, dan menguji Agent Takeover.
+            </p>
+            <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 16px 20px;">
+              <div style="font-size: 11px; color: #99F6E4; font-weight: 700;">URL LIVE PROTOTYPE</div>
+              <div class="mono" style="font-size: 16px; font-weight: 700; color: #FFFFFF; margin-top: 4px;">
+                https://afiffathin31.github.io/driverbot/
+              </div>
+              <div style="font-size: 12px; color: #CBD5E1; margin-top: 8px;">
+                Urutan uji 3 menit tersedia pada banner <strong>Panduan Demo</strong> di bagian atas aplikasi.
+              </div>
+            </div>
+          </div>
+
+          <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px; padding: 24px;">
+            <div style="font-size: 12px; font-weight: 700; color: #99F6E4; margin-bottom: 12px;">KONTAK RESMI VENDOR / PIC TENDER</div>
+            <div style="font-size: 14px; line-height: 1.8; color: #F8FAFC;">
+              <div><strong>Perusahaan:</strong> <span data-vendor-name>PT Solusi Otomasi Nusantara</span></div>
+              <div><strong>Nama PIC:</strong> Tim Enterprise &amp; Driver Ops</div>
+              <div><strong>No. WhatsApp:</strong> +62 811-XXXX-XXXX</div>
+              <div><strong>Email:</strong> tender@perusahaan-anda.co.id</div>
+            </div>
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.16); font-size: 11.5px; color: #94A3B8;">
+              Paket lampiran lengkap: Proposal PDF, Live Prototype URL, Video Walkthrough MP4, dan Matriks Use Case.
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span data-vendor-name>PT Solusi Otomasi Nusantara</span>
+          <span>Slide 12 dari 12 • Siap Presentasi &amp; UAT</span>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const vendorInput = document.getElementById('vendor-input');
+      const toggleModeBtn = document.getElementById('toggle-mode-btn');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const counter = document.getElementById('slide-counter');
+      const slides = Array.from(document.querySelectorAll('section.slide'));
+      let currentIdx = 0;
+
+      function updateVendorNames(val) {
+        const clean = val.trim() || 'PT Solusi Otomasi Nusantara';
+        document.querySelectorAll('[data-vendor-name]').forEach((el) => {
+          el.textContent = clean;
+        });
+      }
+
+      function showSlide(index) {
+        currentIdx = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((s, i) => {
+          s.classList.toggle('is-active', i === currentIdx);
+        });
+        counter.textContent = `${currentIdx + 1} / ${slides.length}`;
+        if (document.body.classList.contains('present-mode')) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          slides[currentIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      vendorInput.addEventListener('input', (e) => updateVendorNames(e.target.value));
+      toggleModeBtn.addEventListener('click', () => {
+        document.body.classList.toggle('present-mode');
+        const presenting = document.body.classList.contains('present-mode');
+        toggleModeBtn.textContent = presenting ? 'Mode Daftar Slide' : 'Mode Presentasi';
+        showSlide(currentIdx);
+      });
+      prevBtn.addEventListener('click', () => showSlide(currentIdx - 1));
+      nextBtn.addEventListener('click', () => showSlide(currentIdx + 1));
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === vendorInput) return;
+        if (e.key === 'ArrowRight') showSlide(currentIdx + 1);
+        if (e.key === 'ArrowLeft') showSlide(currentIdx - 1);
+      });
+    </script>
+  </body>
+</html>
